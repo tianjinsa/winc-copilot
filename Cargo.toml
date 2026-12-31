@@ -1,0 +1,20 @@
+[package]
+name = "copilot-suggestions"
+version = "1.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[dependencies]
+ropey = { version = "1.6", default-features = false, features = ["simd", "cr_lines"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2.5"
+winc-plugin = { git = "https://github.com/DEEIX-AI/winc-plugins.git", rev = "cc47daae3ec2344517cf4ce97934c811df752efd" }
+
+[profile.release]
+strip = true
+lto = "thin"
+
+[build-dependencies]
+serde_json = "1"

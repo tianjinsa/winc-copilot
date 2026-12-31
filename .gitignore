@@ -1,0 +1,8 @@
+/.work/
+/target/
+/dist/
+/server/node_modules/
+/server/.npm/
+*.pdb
+**/.winc-bin/
+registry-submission.local.toml

@@ -1,0 +1,166 @@
+{
+  "$schema": "https://winc.si/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "type": "code",
+  "id": "tianjinsa.copilot-suggestions",
+  "name": "Copilot Suggestions",
+  "version": "1.0.0",
+  "license": "MIT",
+  "winc": ">=0.4.390",
+  "description": "使用 GitHub Copilot 官方语言服务器提供灰色行内补全和下一处编辑建议。",
+  "permissions": [
+    {
+      "kind": "process",
+      "command": "${plugin:dir}/.winc-bin/copilot-suggestions.exe"
+    },
+    {
+      "kind": "file",
+      "scope": "all"
+    },
+    "edit"
+  ],
+  "main": {
+    "command": {
+      "windows": "${plugin:dir}/.winc-bin/copilot-suggestions.exe"
+    },
+    "platforms": [
+      "windows"
+    ],
+    "documents": [
+      "*"
+    ],
+    "binaries": {}
+  },
+  "contributes": {
+    "settings": [
+      {
+        "key": "inline",
+        "title": "行内代码补全",
+        "type": "boolean",
+        "default": true,
+        "description": "输入后显示灰字。按 Tab 接受，按 Esc 取消。关闭后也停止手动补全。"
+      },
+      {
+        "key": "nes",
+        "title": "下一处编辑建议",
+        "type": "boolean",
+        "default": true,
+        "description": "在编辑器中预览修改。按 Tab 接受，Esc 取消。若改动在屏幕外或被折叠，第一次 Tab 只定位，第二次才接受。"
+      },
+      {
+        "key": "debounceMs",
+        "title": "输入停顿时间（毫秒）",
+        "type": "number",
+        "default": 300,
+        "description": "连续输入只请求最后一次。光标移动至少等待 500 毫秒。",
+        "integer": true,
+        "min": 100,
+        "max": 2000
+      },
+      {
+        "key": "languageAllow",
+        "title": "语言 ID 白名单",
+        "type": "string",
+        "default": "c, cpp, csharp, dart, elixir, erlang, fsharp, go, groovy, haskell, java, javascript, jsx, julia, kotlin, lua, nim, objective-c, objective-cpp, ocaml, perl, php, powershell, python, r, ruby, rust, scala, shell, sql, swift, typescript, tsx, vue, svelte, html, css, scss, less, zig, graphql, cmake, dockerfile, makefile",
+        "description": "填写 Winc 语言 ID，用逗号或空格分隔。清空后不限制语言。",
+        "multiline": true
+      },
+      {
+        "key": "languageDeny",
+        "title": "语言 ID 黑名单",
+        "type": "string",
+        "default": "dotenv",
+        "description": "优先于白名单。例：markdown, json, yaml"
+      },
+      {
+        "key": "extensionAllow",
+        "title": "文件后缀白名单",
+        "type": "string",
+        "default": "",
+        "description": "例：rs, .py, d.ts。与语言条件同时生效，留空不限制。"
+      },
+      {
+        "key": "extensionDeny",
+        "title": "文件后缀黑名单",
+        "type": "string",
+        "default": "env, pem, key, p12, pfx, min.js, min.css",
+        "description": "任一后缀匹配即排除。忽略大小写，匹配完整的点分后缀。"
+      },
+      {
+        "key": "serverPath",
+        "title": "Copilot Language Server",
+        "type": "file",
+        "default": "",
+        "description": "指定可信的官方可执行文件或 dist/language-server.js。留空自动发现。",
+        "extensions": [
+          "exe",
+          "js"
+        ]
+      },
+      {
+        "key": "nodePath",
+        "title": "Node.js 可执行文件",
+        "type": "file",
+        "default": "",
+        "description": "仅用于 JS 版服务器，留空从 PATH 查找 node.exe。",
+        "extensions": [
+          "exe"
+        ]
+      },
+      {
+        "key": "tabSize",
+        "title": "缩进宽度",
+        "type": "number",
+        "default": 4,
+        "description": "向 Copilot 请求补全时使用的缩进宽度。",
+        "integer": true,
+        "min": 1,
+        "max": 16
+      },
+      {
+        "key": "insertSpaces",
+        "title": "用空格缩进",
+        "type": "boolean",
+        "default": true,
+        "description": "关闭后建议使用制表符。"
+      }
+    ],
+    "buttons": [
+      {
+        "command": "main:copilot-suggestions.account",
+        "where": "tabBar",
+        "title": "Copilot Suggestions · 状态、登录与退出",
+        "icon": "winc:generate"
+      }
+    ],
+    "menus": [
+      {
+        "command": "main:copilot-suggestions.complete",
+        "where": [
+          "editor"
+        ],
+        "title": "Copilot · 触发行内补全"
+      },
+      {
+        "command": "main:copilot-suggestions.next",
+        "where": [
+          "editor"
+        ],
+        "title": "Copilot · 请求下一处编辑"
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "ctrl+alt+i",
+        "command": "main:copilot-suggestions.complete"
+      },
+      {
+        "key": "ctrl+alt+n",
+        "command": "main:copilot-suggestions.next"
+      }
+    ]
+  },
+  "categories": [
+    "ai"
+  ]
+}
