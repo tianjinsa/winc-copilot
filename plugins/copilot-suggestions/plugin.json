@@ -29,7 +29,18 @@
     "documents": [
       "*"
     ],
-    "binaries": {}
+    "binaries": {
+      "windows-x64": {
+        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.0.0/copilot-suggestions-1.0.0-windows-x64.zip",
+        "sha256": "c19c0fc28f754a917c96e6d98c577a4f55af57b172494c26c3d7efb11b39e818",
+        "size": 30751132
+      },
+      "windows-arm64": {
+        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.0.0/copilot-suggestions-1.0.0-windows-arm64.zip",
+        "sha256": "3b5c707acf74b5309b02aadea121e0b65c6d64bebfe81e10422b98a405a021d4",
+        "size": 30727442
+      }
+    }
   },
   "contributes": {
     "settings": [
