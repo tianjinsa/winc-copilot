@@ -111,18 +111,19 @@ try {
     $info=gh api "repos/$repo" --jq '{repository: .full_name, owner_id: .owner.id, repository_id: .id}'|ConvertFrom-Json
     if ($LASTEXITCODE -ne 0) {throw 'Cannot obtain repository identity'}
     $author=$repo.Split('/')[0]
-    @(
-        'repository = "'+$info.repository+'"',
-        'owner_id = '+$info.owner_id,
-        'repository_id = '+$info.repository_id,
-        'path = "plugins/copilot-suggestions"',
-        'version = "'+$m.version+'"',
-        'commit = "'+$commit+'"',
-        '',
-        '[[authors]]',
-        'name = "'+$author+'"',
-        'github = "'+$author+'"'
-    )|Set-Content -LiteralPath 'registry-submission.local.toml' -Encoding utf8NoBOM
+    $registration=@"
+repository = "$($info.repository)"
+owner_id = $($info.owner_id)
+repository_id = $($info.repository_id)
+path = "plugins/copilot-suggestions"
+version = "$($m.version)"
+commit = "$commit"
+
+[[authors]]
+name = "$author"
+github = "$author"
+"@
+    [IO.File]::WriteAllText((Join-Path $root 'registry-submission.local.toml'),$registration+[char]10,[Text.UTF8Encoding]::new($false))
     Write-Host "Published $($release.url)"
     Write-Host "Registry TOML: $root\registry-submission.local.toml"
     Write-Host "Build provenance: $($run.url)"
