@@ -27,4 +27,4 @@ The plugin requests file access (including locally opened files outside the work
 
 See [GitHub Copilot docs](https://docs.github.com/en/copilot) and the [official CLS protocol](https://github.com/github/copilot-language-server-release). For detailed setup and troubleshooting, see [中文说明](README.zh-CN.md).
 
-This is an independent community integration, not an official GitHub or Winc plugin. MIT license; see LICENSE-WINC-SDK for the SDK license.
+This is an independent community integration, not an official GitHub or Winc plugin. MIT license; see LICENSE-WINC-SDK for the SDK license and LICENSE-THIRD-PARTY for the full notices of the Rust dependencies.

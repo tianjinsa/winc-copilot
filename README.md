@@ -25,7 +25,7 @@ python3 scripts/package.py linux-x64
 
 本地调试时将编译出的程序放入 `plugins/copilot-suggestions/.winc-bin/`，在 Winc 加载该插件目录。GitHub Actions 在六个原生 runner 上构建，检查二进制架构、执行权限和 ZIP 内容，运行离线协议测试并生成 SHA-256。平台 ZIP 仅包含插件程序与许可证。发行时根据已验证的产物生成清单索引。
 
-独立社区插件，采用 MIT 许可证。Winc SDK 许可见 LICENSE-WINC-SDK。
+独立社区插件，采用 MIT 许可证。Winc SDK 许可见 LICENSE-WINC-SDK，其他 Rust 依赖的完整版权与许可声明见 LICENSE-THIRD-PARTY。更新 Cargo.lock 后运行 python scripts/notices.py 同步许可声明；打包时自动校验。
 
 ## 发行与市场更新
 

@@ -72,4 +72,4 @@
 
 ## 开源与许可
 
-本插件为独立社区集成，不由 GitHub 或 Winc 官方发行。插件使用 MIT 许可证，Winc SDK 许可见 LICENSE-WINC-SDK。官方 CLS 单独安装，遵循其自身许可。GitHub Copilot 服务遵循 GitHub 自身条款。
+本插件为独立社区集成，不由 GitHub 或 Winc 官方发行。插件使用 MIT 许可证，Winc SDK 许可见 LICENSE-WINC-SDK，其他 Rust 依赖的完整版权与许可声明见 LICENSE-THIRD-PARTY。官方 CLS 单独安装，遵循其自身许可。GitHub Copilot 服务遵循 GitHub 自身条款。

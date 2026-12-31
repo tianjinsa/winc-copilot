@@ -9,6 +9,8 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'scripts/package.*'
+      - 'scripts/notices.py'
+      - 'plugins/copilot-suggestions/LICENSE*'
       - 'plugins/copilot-suggestions/plugin.json'
       - 'LICENSE*'
       - 'Cargo.*'

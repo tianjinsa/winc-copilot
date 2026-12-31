@@ -29,7 +29,7 @@ try {
         }
         git merge-base --is-ancestor $run.headSha HEAD
         if ($LASTEXITCODE -ne 0) { throw 'Build commit is not in current main history' }
-        git diff --quiet $run.headSha HEAD -- src tests LICENSE LICENSE-WINC-SDK Cargo.toml Cargo.lock build.rs scripts/package.ps1 scripts/package.py .github/workflows/build.yml
+        git diff --quiet $run.headSha HEAD -- src tests LICENSE LICENSE-WINC-SDK LICENSE-THIRD-PARTY plugins/copilot-suggestions/LICENSE plugins/copilot-suggestions/LICENSE-WINC-SDK plugins/copilot-suggestions/LICENSE-THIRD-PARTY Cargo.toml Cargo.lock build.rs scripts/package.ps1 scripts/package.py scripts/notices.py .github/workflows/build.yml
         if ($LASTEXITCODE -ne 0) { throw 'Build inputs have changed since the selected run' }
         $destination=Join-Path $root ('.work/release-'+$RunId+'-'+[Guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Force -Path $destination | Out-Null

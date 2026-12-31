@@ -5,13 +5,14 @@ import json
 import os
 from pathlib import Path
 import struct
+import sys
 import subprocess
 import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "copilot-suggestions"
-LICENSES = ("LICENSE", "LICENSE-WINC-SDK")
+LICENSES = ("LICENSE", "LICENSE-WINC-SDK", "LICENSE-THIRD-PARTY")
 TARGETS = {
     "windows-x64": "x86_64-pc-windows-msvc",
     "windows-arm64": "aarch64-pc-windows-msvc",
@@ -44,7 +45,7 @@ def verify(archive, key, exe):
         if sorted(z.namelist()) != sorted([exe, *LICENSES]):
             raise ValueError("Unexpected or missing archive members")
         for name in LICENSES:
-            if z.read(name) != Path(name).read_bytes():
+            if z.read(name) != Path(name).read_bytes().replace(b"\r\n", b"\n"):
                 raise ValueError(f"Incorrect license: {name}")
         entry = z.getinfo(exe)
         if entry.file_size > 256 * 1024**2 or entry.external_attr >> 16 != 0o100755:
@@ -79,6 +80,7 @@ def main():
         if Path(str(archive)+".sha256").read_text().strip() != f"{digest}  {filename}":
             parser.error("SHA-256 mismatch")
         return
+    subprocess.run([sys.executable, str(ROOT / "scripts/notices.py"), "--check"], check=True)
     if not args.skip_build:
         subprocess.run(["cargo", "build", "--release", "--locked", "--target", target], check=True)
     source = Path(os.getenv("CARGO_TARGET_DIR", "target")) / target / "release" / exe
@@ -91,7 +93,8 @@ def main():
                 entry = zipfile.ZipInfo(path.name)
                 entry.create_system = 3
                 entry.external_attr = (0o100755 if path == source else 0o100644) << 16
-                z.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+                data = path.read_bytes() if path == source else path.read_bytes().replace(b"\r\n", b"\n")
+                z.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
         binary = Path(tmp) / exe
         binary.write_bytes(verify(archive, args.key, exe))
         binary.chmod(0o755)
