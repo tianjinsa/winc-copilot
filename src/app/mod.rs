@@ -48,6 +48,7 @@ struct Connection {
     signing_out: bool,
     login_requested: bool,
     failed: bool,
+    retry_at: Option<Instant>,
     version: String,
     commands: Vec<String>,
     pending: HashMap<u64, Pending<Call>>,
@@ -68,6 +69,8 @@ pub struct App {
     folders: Vec<Value>,
     host: HashMap<u64, Pending<HostCall>>,
     cls: Connection,
+    npm_prefix: Option<std::path::PathBuf>,
+    prefix_requested: bool,
     status: String,
     detail: String,
     // Only eligible local documents have text. For files that become eligible
@@ -101,6 +104,8 @@ impl App {
             folders: Vec::new(),
             host: HashMap::new(),
             cls: Connection::default(),
+            npm_prefix: None,
+            prefix_requested: false,
             status: String::new(),
             detail: String::new(),
             docs: HashMap::new(),
@@ -186,11 +191,15 @@ impl App {
             .chain(self.cls.pending.values().map(|p| p.until))
             .chain(self.scheduled.map(|s| s.0))
             .chain(self.jump.map(|j| j.1))
+            .chain(self.cls.retry_at)
             .min()
     }
 
     fn tick(&mut self) {
         let now = Instant::now();
+        if self.cls.retry_at.is_some_and(|due| due <= now) {
+            self.retry_install();
+        }
         if self.cls.failed && self.cls.process.is_some() {
             self.disconnected("服务器写入失败或处理过慢，请点击状态栏重新连接");
         }
@@ -268,6 +277,12 @@ impl App {
                     self.disconnected(
                         "语言服务器已停止。请检查 Node.js、服务器版本或网络，然后重新连接",
                     )
+                }
+                Event::NpmPrefix(prefix) => {
+                    self.npm_prefix = prefix;
+                    if self.cls.retry_at.is_some() {
+                        self.retry_install();
+                    }
                 }
                 Event::Exit => break,
                 _ => (),

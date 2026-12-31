@@ -11,7 +11,7 @@ const line=lines.findIndex(s=>s.includes('asdsf'));
 const range={start:{line,character:0},end:{line,character:lines[line].length}};
 let target;
 
-import('./rpc.mjs').then(({Wire})=>{
+import('./rpc.mjs').then(({Wire,capabilities})=>{
   const rpc=new Wire(process.stdin,process.stdout);
   rpc.on('msg',({method,id,params})=>{
     rpc.log.length=0;
@@ -19,7 +19,7 @@ import('./rpc.mjs').then(({Wire})=>{
     switch (method) {
       case 'initialize':
         return rpc.result(id,{serverInfo:{name:'Local preview mock',version:'offline-demo'},
-          capabilities:{textDocumentSync:2}});
+          capabilities});
       case 'initialized':
         return rpc.notify('didChangeStatus',{kind:'Normal',message:'离线预览，仅响应 nes-preview.cpp，不连接 GitHub'});
       case 'textDocument/didOpen':

@@ -1,7 +1,0 @@
-{
-  "name": "winc-copilot-server",
-  "private": true,
-  "dependencies": {
-    "@github/copilot-language-server": "1.583.0"
-  }
-}

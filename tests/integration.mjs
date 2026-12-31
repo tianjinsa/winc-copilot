@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
-import { Wire, start, delay } from './rpc.mjs';
+import { Wire, start, delay, capabilities } from './rpc.mjs';
 
 const win = process.platform === 'win32';
 const root=resolve('tests','样例 #1');
@@ -133,7 +133,7 @@ try {
   assert.equal(init.params.rootUri,pathToFileURL(root).href);
   assert.equal(init.params.workspaceFolders.length,2);
   server.send({id:init.id,result:{serverInfo:{name:'Mock',version:'1.583.0'},
-    capabilities:{textDocumentSync:{change:2},executeCommandProvider:{commands:[ACCEPT,EDIT,REJECT,IGNORE,FINISH]}}}},true);
+    capabilities}},true);
   await server.wait('workspace/didChangeConfiguration');
   assert.deepEqual(server.log.slice(0,3).map(m=>m.method),['initialize','initialized','workspace/didChangeConfiguration']);
   server.notify('didChangeStatus',{kind:'Error',message:'You are not signed into GitHub.'});
@@ -306,7 +306,7 @@ try {
   assert(manifest.permissions.includes('edit'));
   assert(!manifest.permissions.includes('keys'));
   assert.equal(manifest.id,'tianjinsa.copilot-suggestions');
-  assert.equal(manifest.version,'1.0.0');
+  assert.equal(manifest.version,'1.1.0');
   assert.deepEqual(manifest.contributes.keybindings.map(b=>b.key),['ctrl+alt+i','ctrl+alt+n']);
   const eol=await sendEdit('eol',' // end',at(0,6));
   assert.deepEqual(eol.params,editParams(wp(1,6),wp(1,6),' // end'));

@@ -98,11 +98,16 @@ pub fn language_id<'a>(id: &'a str, path: &str) -> &'a str {
 }
 
 pub fn file_uri(path: &str) -> Option<String> {
+    #[cfg(windows)]
     let path = path.strip_prefix(r"\\?\").unwrap_or(path);
     if path.starts_with(r"\\") || path.starts_with("//") || path.contains('\0') {
         return None;
     }
-    Url::from_file_path(Path::new(path)).ok().map(Into::into)
+    let local = Path::new(path);
+    if !local.is_absolute() {
+        return None;
+    }
+    Url::from_file_path(local).ok().map(Into::into)
 }
 
 pub fn folders(root: &Value, extra: &Value) -> Vec<Value> {
@@ -132,6 +137,26 @@ pub fn folders(root: &Value, extra: &Value) -> Vec<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_uri_only() {
+        for invalid in ["relative/a.rs", "//host/share", r"\\host\share", "a\0b"] {
+            assert!(file_uri(invalid).is_none());
+        }
+        #[cfg(windows)]
+        assert_eq!(
+            file_uri(r"\\?\C:\a #%.rs").as_deref(),
+            Some("file:///C:/a%20%23%25.rs")
+        );
+        #[cfg(unix)]
+        {
+            assert_eq!(
+                file_uri("/a #%.rs").as_deref(),
+                Some("file:///a%20%23%25.rs")
+            );
+            assert!(file_uri(r"C:\a.rs").is_none());
+        }
+    }
 
     #[test]
     fn both_lists_and_both_denials() {

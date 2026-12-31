@@ -7,8 +7,9 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
-      - 'scripts/package.ps1'
-      - 'server/package*.json'
+      - 'scripts/package.*'
+      - 'plugins/copilot-suggestions/plugin.json'
+      - 'LICENSE*'
       - 'Cargo.*'
       - 'build.rs'
       - '.github/workflows/build.yml'
@@ -22,12 +23,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arch: x64
+          - platform: windows
+            arch: x64
             os: windows-latest
             target: x86_64-pc-windows-msvc
-          - arch: arm64
+          - platform: windows
+            arch: arm64
             os: windows-11-arm
             target: aarch64-pc-windows-msvc
+          - platform: macos
+            arch: x64
+            os: macos-15-intel
+            target: x86_64-apple-darwin
+          - platform: macos
+            arch: arm64
+            os: macos-15
+            target: aarch64-apple-darwin
+          - platform: linux
+            arch: x64
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - platform: linux
+            arch: arm64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -36,32 +55,34 @@ jobs:
         with:
           node-version: '24'
           architecture: ${{ matrix.arch }}
-      - name: Install Rust toolchain
-        shell: pwsh
+      - name: Install native Rust toolchain
+        shell: bash
         run: |
-          rustup toolchain install 1.99.1-${{ matrix.target }} --profile minimal --component rustfmt --component clippy
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup toolchain install 1.99.1-${{ matrix.target }} --profile minimal --component rustfmt --component clippy --no-self-update
           rustup default 1.99.1-${{ matrix.target }}
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           rustc -vV
           node --version
       - name: Check and test
-        shell: pwsh
+        shell: bash
         run: |
           cargo fmt --check
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo clippy --locked --all-targets -- -D warnings
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo test --locked
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Build and test release archive
-        shell: pwsh
-        run: ./scripts/package.ps1 -Arch ${{ matrix.arch }}
+          cargo clippy --locked --all-targets --target ${{ matrix.target }} -- -D warnings
+          cargo test --locked --target ${{ matrix.target }}
+      - name: Build, test and verify native ZIP
+        shell: bash
+        env:
+          KEY: ${{ matrix.platform }}-${{ matrix.arch }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          py=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+          "$py" scripts/package.py "$KEY" --target "$TARGET"
+          "$py" scripts/package.py "$KEY" --verify dist/copilot-suggestions-*-"$KEY".zip
       - uses: actions/upload-artifact@v7
         with:
-          name: windows-${{ matrix.arch }}
+          name: ${{ matrix.platform }}-${{ matrix.arch }}
           path: |
-            dist/copilot-suggestions-*-windows-${{ matrix.arch }}.zip
-            dist/copilot-suggestions-*-windows-${{ matrix.arch }}.zip.sha256
+            dist/copilot-suggestions-*-${{ matrix.platform }}-${{ matrix.arch }}.zip
+            dist/copilot-suggestions-*-${{ matrix.platform }}-${{ matrix.arch }}.zip.sha256
           if-no-files-found: error
           retention-days: 14

@@ -44,15 +44,35 @@ fn is_quota(s: &str) -> bool {
 }
 
 impl App {
+    // Winc refreshes its own dependency cache after a terminal install.
+    // A running plugin receives no completion event and keeps its original PATH.
+    pub(super) fn retry_install(&mut self) {
+        self.cls.retry_at = None;
+        self.cls.failed = false;
+        if self.config.enabled() {
+            self.start(false);
+        }
+    }
+
     pub(super) fn start(&mut self, explicit: bool) {
         if self.cls.process.is_some() || (self.cls.failed && !explicit) {
             return;
         }
         self.generation += 1;
-        let process = match Server::start(&self.config, self.generation, self.tx.clone()) {
+        let process = match Server::start(
+            &self.config,
+            self.npm_prefix.as_deref(),
+            self.generation,
+            self.tx.clone(),
+        ) {
             Ok(process) => process,
             Err(e) => {
                 self.cls.failed = true;
+                self.cls.retry_at = Some(Instant::now() + Duration::from_secs(3));
+                if self.config.server.is_empty() && !self.prefix_requested {
+                    self.prefix_requested = true;
+                    crate::transport::query_prefix(self.tx.clone());
+                }
                 self.set_status("未连接", e);
                 if explicit {
                     self.notify(e, true);
@@ -107,12 +127,27 @@ impl App {
 
     fn initialized(&mut self, result: &Value) {
         let caps = &result["capabilities"];
-        if !caps.is_object()
+        let sync = &caps["textDocumentSync"];
+        let inline = &caps["inlineCompletionProvider"];
+        let commands = &caps["executeCommandProvider"]["commands"];
+        let supports = |name: &str| {
+            commands
+                .as_array()
+                .is_some_and(|list| list.iter().any(|c| c == name))
+        };
+        // CLS advertises NES through its acceptance command, not an LSP
+        // version number. We send incremental edits and use UTF-16 positions.
+        if !(sync == 2 || (sync["change"] == 2 && sync["openClose"] != false))
+            || !(inline == true || inline.is_object())
+            || !supports("github.copilot.didAcceptNextEditSuggestionItem")
+            || !supports(FINISH)
             || caps["positionEncoding"]
                 .as_str()
                 .is_some_and(|s| s != "utf-16")
         {
-            self.disconnected("语言服务器未返回兼容的 LSP 能力，请检查 serverPath");
+            self.disconnected(
+                "CLS 缺少增量同步、UTF-16、行内补全、NES 或设备登录能力，请检查 serverPath",
+            );
             return;
         }
         self.cls.version = result["serverInfo"]["version"]
@@ -405,6 +440,11 @@ impl App {
             match pending.kind {
                 Call::Initialize => self.disconnected(&format!("初始化失败 ({code}) {msg}")),
                 Call::Predict(_) if matches!(code, -32802..=-32800) => (),
+                Call::Predict(_) if code == -32601 => {
+                    self.disconnected(
+                        "当前 CLS 不支持所请求的建议方法，请检查 serverPath 或手动更新官方 CLS",
+                    );
+                }
                 Call::Predict(q) => {
                     self.temporary(&format!("Copilot ({code}) {msg}"), q.trigger.manual())
                 }

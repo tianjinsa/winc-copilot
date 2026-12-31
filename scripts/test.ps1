@@ -19,7 +19,7 @@ try {
     if (-not $Binary) {
         & cargo build --locked
         if ($LASTEXITCODE -ne 0) { throw 'cargo build failed' }
-        $Binary = Join-Path $root 'target/debug/copilot-suggestions.exe'
+        $Binary = Join-Path $root ('target/debug/copilot-suggestions' + $(if ($IsWindows) { '.exe' }))
     }
     $testArgs = @($Binary)
     if ($WincHost) {
@@ -27,6 +27,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Winc fixture formatting failed' }
         $testArgs += (& ./scripts/build-test-host.ps1 -Source $WincSource)
     }
+    & node tests/discovery.mjs $Binary
+    if ($LASTEXITCODE -ne 0) { throw 'Discovery and installation recovery failed' }
     & node tests/integration.mjs @testArgs
     if ($LASTEXITCODE -ne 0) { throw 'Mock integration failed' }
     & node tests/preview.mjs @testArgs

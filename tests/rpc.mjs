@@ -8,6 +8,17 @@ export const binary = resolve(process.argv[2] ||
   ('target/debug/copilot-suggestions' + (process.platform === 'win32' ? '.exe' : '')));
 export const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+export const capabilities = {
+  textDocumentSync: {openClose:true,change:2},
+  inlineCompletionProvider: {},
+  executeCommandProvider: {commands:[
+    'github.copilot.finishDeviceFlow', 'github.copilot.didAcceptCompletionItem',
+    'github.copilot.didAcceptNextEditSuggestionItem',
+    'github.copilot.didRejectNextEditSuggestionItem',
+    'github.copilot.didIgnoreNextEditSuggestionItem'
+  ]}
+};
+
 export class Wire extends EventEmitter {
   log = [];
   buf = Buffer.alloc(0);

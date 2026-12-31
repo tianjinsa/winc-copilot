@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { Wire, start, delay } from './rpc.mjs';
+import { Wire, start, delay, capabilities } from './rpc.mjs';
 
 // Reconnect uses a new process generation. A dead transport must not keep
 // responding with stale suggestions or restart itself during ordinary typing.
@@ -14,7 +14,7 @@ export async function recovery({listener,pipe,settings,doc}) {
     [socket]=await connection;
     const server=new Wire(socket,socket);
     const init=await server.wait('initialize');
-    server.result(init.id,{capabilities:{textDocumentSync:2}});
+    server.result(init.id,{capabilities});
     await server.wait('initialized');
     server.notify('didChangeStatus',{kind:'Normal',message:'Ready'});
     const current=await server.wait('textDocument/didOpen');

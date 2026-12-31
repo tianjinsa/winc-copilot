@@ -1,7 +1,8 @@
-# 1.0.0 验证范围
+# 1.1.0 验证范围
 
-- Rust 格式、Clippy 和单元测试。
-- 离线 JSON-RPC 模拟、UTF-16 位置及版本一致性、过滤规则、会话切换、取消、接受反馈、重连、额度错误退避和退出。
-- 原生 NES 插入、删除、替换、跨文件建议定位、Tab、Esc、Undo 等编辑行为通过支持原生接口的测试宿主验证。
-- Windows x64、ARM64 发布包由 GitHub Actions 构建并测试，验证 ZIP 布局、大小与 SHA-256，固定官方 CLS npm 依赖。
-- 不依赖真实用户凭据或发送真实代码，用户账号授权与 GitHub 服务实际建议质量需在使用环境中体验。
+- Rust 格式、Clippy、单元测试覆盖本地 URI、UTF-16、CRLF、白黑名单和原生建议范围。
+- `tests/discovery.mjs` 在临时目录模拟缺失依赖、全局安装、自动重连、PATH 入口及手动路径。
+- `tests/integration.mjs` 与 `tests/preview.mjs` 离线验证补全、NES、拒绝、接受、跨文件定位、重连和配额退避。
+- `scripts/test.ps1 -WincHost` 使用 Winc 测试宿主验证解码、Tab、Esc 与撤销。指定 `-WincSource` 选择本地 Winc 源码。
+- `-OfficialSmoke` 在隔离目录握手，不登录或请求真实建议。可通过 `WINC_COPILOT_SERVER` 指定官方程序路径。
+- 六平台构建校验 PE、Mach-O 或 ELF 文件头、ZIP 白名单、执行权限和 SHA-256。真实账户授权和在线建议需要在用户环境中验证。
