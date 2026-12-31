@@ -1,0 +1,101 @@
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact plugin version (e.g. 1.1.0)'
+        required: true
+        type: string
+      build_run_id:
+        description: 'Optional successful build run ID to reuse instead of rebuilding'
+        required: false
+        type: string
+      dry_run:
+        description: 'Validate without creating a release, tag or commit'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check version and branch
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Run only on main' }
+          $version=(Get-Content plugins/copilot-suggestions/plugin.json -Raw | ConvertFrom-Json).version
+          if ($version -ne $env:EXPECTED_VERSION) { throw "Manifest version is $version" }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw 'Invalid release version' }
+          gh release view "v$version" 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { throw 'Release already exists' }
+          $tag=git ls-remote --tags origin "refs/tags/v$version"
+          if ($LASTEXITCODE -ne 0 -or $tag) { throw 'Tag already exists or tag check failed' }
+          exit 0
+
+  build:
+    if: inputs.build_run_id == ''
+    needs: preflight
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    needs: [preflight, build]
+    if: always() && needs.preflight.result == 'success' && (needs.build.result == 'success' || (inputs.build_run_id != '' && needs.build.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: main
+      - name: Confirm unchanged source
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/download-artifact@v7
+        if: inputs.build_run_id == ''
+        with:
+          path: .work/release-artifacts
+      - name: Verify and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          git config --local user.name 'tianjinsa'
+          git config --local user.email 'tianjinsa@outlook.com'
+          if ($env:BUILD_RUN_ID) {
+            if ($env:BUILD_RUN_ID -notmatch '^\d+$') { throw 'Invalid build run ID' }
+            ./scripts/publish.ps1 -RunId $env:BUILD_RUN_ID -ExpectedVersion $env:EXPECTED_VERSION -DryRun:($env:DRY_RUN -eq 'true')
+          } else {
+            ./scripts/publish.ps1 -RunId $env:GITHUB_RUN_ID -ArtifactDirectory .work/release-artifacts -ExpectedVersion $env:EXPECTED_VERSION -DryRun:($env:DRY_RUN -eq 'true')
+          }
+      - uses: actions/upload-artifact@v7
+        if: success() && !inputs.dry_run
+        with:
+          name: registry-submission
+          path: registry-submission.local.toml
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: success() && inputs.dry_run
+        with:
+          name: release-manifest-preview
+          path: .work/release-manifest-preview.json
+          include-hidden-files: true
+          if-no-files-found: error
+

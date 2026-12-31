@@ -26,3 +26,9 @@ python3 scripts/package.py linux-x64
 本地调试时将编译出的程序放入 `plugins/copilot-suggestions/.winc-bin/`，在 Winc 加载该插件目录。GitHub Actions 在六个原生 runner 上构建，检查二进制架构、执行权限和 ZIP 内容，运行离线协议测试并生成 SHA-256。平台 ZIP 仅包含插件程序与许可证。发行时根据已验证的产物生成清单索引。
 
 独立社区插件，采用 MIT 许可证。Winc SDK 许可见 LICENSE-WINC-SDK。
+
+## 发行与市场更新
+
+在 GitHub Actions 中选择 **Publish release → Run workflow**，使用 main 分支并填写与 `plugin.json` 和 Cargo 一致的新版本号。工作流构建并验证六个平台、创建草稿发行、校验所有资产、提交清单中的下载地址与 SHA-256、推送版本标签，最后发布 Release。普通提交仍只构建，不自动发行。勾选 `dry_run` 可仅验证而不发布；填写 `build_run_id` 可复用成功且构建输入未变化的 CI 产物，无需再次编译。
+
+市场注册和后续更新需要向 [Winc Registry](https://github.com/DEEIX-AI/winc-registry/blob/main/.github/CONTRIBUTING.md#updates) 提交 PR。正式发行后，Actions 的 `registry-submission` Artifact 提供对应版本及提交 SHA 的 TOML。平台 ZIP 是市场使用的二进制包，不是单独可导入的完整插件；正式版请通过 Winc 市场或仓库 Git URL 安装。若发布中途失败，先检查草稿、远程分支及标签，不覆盖同版本发行。

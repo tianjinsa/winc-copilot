@@ -1,6 +1,7 @@
 name: Build release binaries
 
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
