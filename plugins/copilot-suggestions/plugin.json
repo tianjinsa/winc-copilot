@@ -127,7 +127,7 @@
     ],
     "buttons": [
       {
-        "command": "main:copilot-suggestions.account",
+        "command": "main:tianjinsa.copilot-suggestions.account",
         "where": "tabBar",
         "title": "Copilot Suggestions · 状态、登录与退出",
         "icon": "winc:generate"
@@ -135,14 +135,14 @@
     ],
     "menus": [
       {
-        "command": "main:copilot-suggestions.complete",
+        "command": "main:tianjinsa.copilot-suggestions.complete",
         "where": [
           "editor"
         ],
         "title": "Copilot · 触发行内补全"
       },
       {
-        "command": "main:copilot-suggestions.next",
+        "command": "main:tianjinsa.copilot-suggestions.next",
         "where": [
           "editor"
         ],
@@ -152,11 +152,11 @@
     "keybindings": [
       {
         "key": "ctrl+alt+i",
-        "command": "main:copilot-suggestions.complete"
+        "command": "main:tianjinsa.copilot-suggestions.complete"
       },
       {
         "key": "ctrl+alt+n",
-        "command": "main:copilot-suggestions.next"
+        "command": "main:tianjinsa.copilot-suggestions.next"
       }
     ]
   },
