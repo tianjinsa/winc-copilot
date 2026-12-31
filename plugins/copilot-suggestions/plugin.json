@@ -4,7 +4,7 @@
   "type": "code",
   "id": "tianjinsa.copilot-suggestions",
   "name": "Copilot Suggestions",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "license": "MIT",
   "winc": ">=0.4.390",
   "description": "使用 GitHub Copilot 官方语言服务器提供灰色行内补全和下一处编辑建议。",
@@ -43,39 +43,7 @@
     ],
     "documents": [
       "*"
-    ],
-    "binaries": {
-      "windows-x64": {
-        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.1.0/copilot-suggestions-1.1.0-windows-x64.zip",
-        "sha256": "ad1cfa41f8ed5ed0585f713156e93c1ba6932b946a21bff64340198c8bf8b968",
-        "size": 550763
-      },
-      "windows-arm64": {
-        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.1.0/copilot-suggestions-1.1.0-windows-arm64.zip",
-        "sha256": "fc3a8be0eefaf3a53a41d73d88886fa57f9509b0b990464361064b7addbc898c",
-        "size": 526334
-      },
-      "macos-x64": {
-        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.1.0/copilot-suggestions-1.1.0-macos-x64.zip",
-        "sha256": "b4746f42b6faa48e77555af922aaa5d10d39513e5baeede5aa15efde471e0e98",
-        "size": 604478
-      },
-      "macos-arm64": {
-        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.1.0/copilot-suggestions-1.1.0-macos-arm64.zip",
-        "sha256": "15fd987b9f23f8136ece9e3e07db2e006b8d212083dbcf9a3d88498487ad8d92",
-        "size": 575028
-      },
-      "linux-x64": {
-        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.1.0/copilot-suggestions-1.1.0-linux-x64.zip",
-        "sha256": "2f2df916af900ff5d03e67f32fe243f3fdf6a8928969b8fbe6af410675a41a3a",
-        "size": 620930
-      },
-      "linux-arm64": {
-        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.1.0/copilot-suggestions-1.1.0-linux-arm64.zip",
-        "sha256": "e758fdcc211a035769c26ec21525dbcbed0fc7b2bcfb68cd99db245927a78f19",
-        "size": 585400
-      }
-    }
+    ]
   },
   "contributes": {
     "settings": [
@@ -129,7 +97,7 @@
         "key": "extensionDeny",
         "title": "文件后缀黑名单",
         "type": "string",
-        "default": "env, pem, key, p12, pfx, min.js, min.css",
+        "default": "env, envrc, pem, key, p12, pfx, min.js, min.css",
         "description": "任一后缀匹配即排除。忽略大小写，匹配完整的点分后缀。"
       },
       {

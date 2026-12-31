@@ -1,4 +1,4 @@
-# Copilot Suggestions 1.1.0
+# Copilot Suggestions 1.1.1
 
 为 Winc 提供 GitHub Copilot 行内代码补全（Inline Completions）与下一处编辑建议（Next Edit Suggestions，NES）的社区代码插件。使用 Winc 的原生建议与编辑接口，采用 GitHub 官方 Copilot Language Server（CLS），无需配置第三方代理或 API 密钥。
 
@@ -42,7 +42,7 @@
 | languageAllow | 常见编程语言 ID；留空不限制 |
 | languageDeny | 默认 dotenv |
 | extensionAllow | 后缀白名单，留空不限制 |
-| extensionDeny | 默认 env, pem, key, p12, pfx, min.js, min.css |
+| extensionDeny | 默认 env, envrc, pem, key, p12, pfx, min.js, min.css |
 | serverPath | 可选：官方 CLS 的绝对路径 |
 | nodePath | 可选：Node.js 绝对路径 |
 | tabSize / insertSpaces | 缩进参数，默认 4 / 空格 |

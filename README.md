@@ -1,4 +1,4 @@
-# Copilot Suggestions 1.1.0
+# Copilot Suggestions 1.1.1
 
 为 Winc 0.4.390+ 提供 GitHub Copilot 的行内代码补全与下一处编辑建议（NES）。支持 Windows、macOS、Linux，每个平台均支持 x64 和 ARM64。
 

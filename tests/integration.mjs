@@ -306,7 +306,7 @@ try {
   assert(manifest.permissions.includes('edit'));
   assert(!manifest.permissions.includes('keys'));
   assert.equal(manifest.id,'tianjinsa.copilot-suggestions');
-  assert.equal(manifest.version,'1.1.0');
+  assert.equal(manifest.version,'1.1.1');
   assert.deepEqual(manifest.contributes.keybindings.map(b=>b.key),['ctrl+alt+i','ctrl+alt+n']);
   const eol=await sendEdit('eol',' // end',at(0,6));
   assert.deepEqual(eol.params,editParams(wp(1,6),wp(1,6),' // end'));
@@ -332,16 +332,22 @@ try {
   server.result(pending.id,{items:[{insertText:'never',command:cmd('skip',ACCEPT)}]});
   typed('secret2',2);
   const md=file(3,'notes.md','markdown','private');host('documentOpened',md);focus(md);typed('private2',3);
+  const envrc=file(503,'.envrc','shell','export MOCK_TOKEN=ENVRC_SECRET');
+  host('documentOpened',envrc);focus(envrc);typed('export MOCK_TOKEN=ENVRC_SECRET_EDIT',2);
+  action('complete');action('next');
   await delay(180);
   assert.equal(server.messages(open,c).length,0);
   assert.equal(server.messages(change,c).length,0);
   assert(!JSON.stringify(server.log).includes('private2'));
   assert(!JSON.stringify(server.log).includes('secret2'));
+  assert(!JSON.stringify(server.log).includes('ENVRC_SECRET'));
+  assert(!JSON.stringify(server.log).includes('.envrc'));
   assert(!w.messages(ghost,h).length);
   noPredictions();
   focus(mainDoc);
   await server.wait('textDocument/didFocus',c,m=>m.params.textDocument?.uri===uri);
-  ok('document switch, late response, language allow and compound suffix deny, no content leak');
+  host('documentClosed',{document:503});
+  ok('document switch, late response, language allow, .envrc and compound suffix deny, no content leak');
 
   checkpoint();
   host('settingsChanged',{settings:{...settings,nes:false}});

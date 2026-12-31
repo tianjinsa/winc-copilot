@@ -1,4 +1,4 @@
-# Copilot Suggestions 1.1.0
+# Copilot Suggestions 1.1.1
 
 An independent community code plugin for Winc providing GitHub Copilot Inline Completions and Next Edit Suggestions (NES) through the editor's native suggestion API and the official GitHub Copilot Language Server (CLS).
 
@@ -19,7 +19,7 @@ Winc 0.4.390 or later on Windows, macOS or Linux (x64 and ARM64 on each), networ
 - Esc dismisses; Ctrl+Z (Cmd+Z on macOS) undoes the accepted edit in one step.
 - Cross-file suggestions require an explicit click on a status link, only for already-open synchronized documents.
 
-Native Winc rendering handles the suggestion, and no edit is applied before acceptance. The two providers can be enabled independently. Language IDs and filename suffixes have configurable allowlists/denylists. Denied entries take precedence. The default plugin settings are in Simplified Chinese.
+Native Winc rendering handles the suggestion, and no edit is applied before acceptance. The two providers can be enabled independently. Language IDs and filename suffixes have configurable allowlists/denylists. Denied entries take precedence. The default suffix denylist includes env and envrc, including dotfiles such as .env and .envrc, which can contain secrets. The default plugin settings are in Simplified Chinese.
 
 ## Privacy and permissions
 

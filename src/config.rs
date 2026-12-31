@@ -177,6 +177,12 @@ mod tests {
     fn defaults_and_empty_whitelists() {
         let c = Config::read(&Value::Null);
         assert!(c.matches("rust", "lib.rs"));
+        assert!(c.matches("shell", "script.sh"));
+        assert!(!c.matches("shell", ".envrc"));
+        assert!(!c.matches("shell", "/project/.ENVRC"));
+        assert!(!c.matches("shell", r"C:\project\.envrc"));
+        assert!(!c.matches("shell", "local.envrc"));
+        assert!(c.matches("shell", "myenvrc"));
         assert!(!c.matches("markdown", "log.md"));
         assert!(!c.matches("javascript", "x.MIN.JS"));
         let c = Config::read(&json!({"languageAllow":"", "extensionAllow":""}));
