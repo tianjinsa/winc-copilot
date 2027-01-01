@@ -352,7 +352,11 @@ try {
   ok('document switch, late response, language allow, .envrc and compound suffix deny, no content leak');
 
   // Use an isolated repository fixture. No real secrets or network requests.
-  const privacyRoot=mkdtempSync(join(tmpdir(),'winc-privacy-'));
+  const tempRoot=mkdtempSync(join(tmpdir(),'winc-privacy-'));
+  // Exercise a lowercase Windows drive even when the runner's TEMP is
+  // uppercase. Rust's url::Url normalizes drive letters to uppercase;
+  // Node's pathToFileURL preserves the original spelling.
+  const privacyRoot=win?tempRoot.replace(/^[A-Z]:/,s=>s.toLowerCase()):tempRoot;
   try {
     mkdirSync(join(privacyRoot,'.git'));
     mkdirSync(join(privacyRoot,'src'));
@@ -388,7 +392,9 @@ try {
     // must be cancelled and the document closed before subsequent edits.
     const live={...file(516,'live.rs','rust','let live = 1;'),path:join(privacyRoot,'live.rs')};
     checkpoint();host('documentOpened',live);focus(live);
-    const liveUri=pathToFileURL(live.path).href;
+    const liveUri=win
+      ? pathToFileURL(live.path).href.replace(/^file:\/\/\/([a-z]):/,(_,drive)=>'file:///'+drive.toUpperCase()+':')
+      : pathToFileURL(live.path).href;
     await server.wait(open,c,m=>m.params.textDocument.uri===liveUri);
     const liveRequest=await manual('complete');
     checkpoint();writeFileSync(rules,'*.private.rs\nlive.rs\n');

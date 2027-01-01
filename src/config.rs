@@ -151,6 +151,8 @@ mod tests {
             file_uri(r"\\?\C:\a #%.rs").as_deref(),
             Some("file:///C:/a%20%23%25.rs")
         );
+        #[cfg(windows)]
+        assert_eq!(file_uri(r"c:\a.rs").as_deref(), Some("file:///C:/a.rs"));
         #[cfg(unix)]
         {
             assert_eq!(
