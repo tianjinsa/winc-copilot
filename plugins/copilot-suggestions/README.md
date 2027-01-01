@@ -23,6 +23,15 @@ Native Winc rendering handles the suggestion, and no edit is applied before acce
 
 ## Privacy and permissions
 
+### Local document exclusion
+
+- Built-in protection always excludes dotenv variants, credential dotfiles, common private keys/certificates/key stores, credential-named configuration and scripts, sensitive directories, and common dependency directories. Ordinary source modules such as `secret_manager.rs` are not excluded by name alone.
+- By default `respectGitignore` honors repository and nested `.gitignore` rules, including files already tracked by Git. It does not read global Git excludes. Disabling this setting does not weaken built-in protection or other filters.
+- Add a `.copilot-suggestions-ignore` file in the repository root to exclude additional files using Gitignore syntax (e.g. `config/production/` or `src/**/internal_*.rs`). Outside Git, the workspace root or file directory is used. Negation in this file cannot override built-in protection or other filters.
+- Rules are rechecked before sending and during idle checks (about one second). Newly excluded documents are closed, their local snapshots discarded, and pending suggestions canceled. A fresh snapshot is obtained when a document becomes allowed again. The status bar shows a protected file, and manual triggers respect the same policy. Both the editor path and resolved target are checked; unresolvable paths or unreadable rules are blocked.
+- These rules govern the plugin's document synchronization and suggestion requests to the CLS. They do not recall data already sent, control the official CLS's independent filesystem access, or replace OS-level isolation or GitHub organization policies.
+
+
 The plugin requests file access (including locally opened files outside the workspace), edit access for native suggestion acceptance, and process permissions for its executable and npm for prefix lookup and confirmed installation. It launches the official CLS as a child process. Only matching, open, local writable text documents up to 1 MiB are synchronized. The plugin passes their text, incremental changes, cursor, path, workspace roots, formatting options and suggestion feedback to the official CLS, which communicates with GitHub Copilot according to GitHub's service and organization policies. The plugin author receives no data. Up to 24 matching document snapshots are retained in memory; document text and tokens are not stored by the plugin. The official CLS handles authentication and credentials. Review your organization's rules and never enable the plugin on code you are not permitted to send to Copilot. Filters do not replace organization policies or OS-level isolation.
 
 See [GitHub Copilot docs](https://docs.github.com/en/copilot) and the [official CLS protocol](https://github.com/github/copilot-language-server-release). For detailed setup and troubleshooting, see [中文说明](README.zh-CN.md).

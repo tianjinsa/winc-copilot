@@ -5,7 +5,11 @@ const MAX_OPEN: usize = 24;
 
 impl App {
     pub(super) fn host_event(&mut self, v: Value) {
+        // Recheck before document updates, responses, and manual actions.
+        // Selection-only events can be frequent; actual prediction and
+        // display each recheck, as does the idle timer.
         let Some(method) = v["method"].as_str() else {
+            self.refresh_privacy(None);
             if let Some(id) = v["id"].as_u64()
                 && let Some(p) = self.host.remove(&id)
             {
@@ -16,6 +20,17 @@ impl App {
         if let Some(id) = v.get("id") {
             self.emit(json!({"jsonrpc":"2.0","id":id,"error":{"code":-32601,"message":"Method not supported"}}));
             return;
+        }
+        if matches!(
+            method,
+            "winc/documentChanged"
+                | "winc/documentSaved"
+                | "winc/action"
+                | "winc/statusClicked"
+                | "winc/ghostTextAccepted"
+                | "winc/editSuggestionAccepted"
+        ) {
+            self.refresh_privacy(None);
         }
         let p = &v["params"];
         let doc = p["document"].as_u64();
@@ -35,6 +50,7 @@ impl App {
         {
             self.forget(id);
             self.followed.remove(&id);
+            self.protected.remove(&id);
             self.needs_snapshot.remove(&id);
             self.focus();
         }
@@ -69,7 +85,9 @@ impl App {
                 if let Some(id) = doc {
                     self.forget(id);
                     self.followed.remove(&id);
+                    self.protected.remove(&id);
                     self.needs_snapshot.remove(&id);
+                    self.refresh_privacy(None);
                     self.focus();
                 }
             }
@@ -127,6 +145,7 @@ impl App {
             self.stop();
         }
         self.config = cfg;
+        self.refresh_privacy(None);
         let removed: Vec<_> = self
             .docs
             .values()
@@ -139,7 +158,10 @@ impl App {
         self.needs_snapshot.clear();
         if self.config.enabled() {
             for (&id, (language, path)) in &self.followed {
-                if !self.docs.contains_key(&id) && self.config.matches(language, path) {
+                if !self.docs.contains_key(&id)
+                    && !self.protected.contains(&id)
+                    && self.config.matches(language, path)
+                {
                     self.needs_snapshot.insert(id);
                 }
             }
@@ -171,6 +193,7 @@ impl App {
             );
         }
         self.folders = next;
+        self.refresh_privacy(None);
     }
 
     fn open(&mut self, p: &Value) {
@@ -183,6 +206,10 @@ impl App {
         self.needs_snapshot.remove(&id);
         if self.docs.contains_key(&id) {
             self.forget(id);
+        }
+        self.refresh_privacy(Some(id));
+        if self.protected.contains(&id) {
+            return;
         }
         if self.docs.len() >= MAX_OPEN && self.active != Some(id) {
             if self.config.enabled()
@@ -216,6 +243,64 @@ impl App {
             self.sync_one(id);
             self.focus();
         }
+    }
+
+    // Re-evaluate the bounded working set and the active/candidate file,
+    // rather than walking the project. Drop text and invalidate all pending
+    // predictions if any previously known context becomes protected.
+    pub(super) fn refresh_privacy(&mut self, candidate: Option<u64>) {
+        let ids: std::collections::HashSet<_> = self
+            .docs
+            .keys()
+            .copied()
+            .chain(self.active)
+            .chain(candidate)
+            .collect();
+        self.privacy.begin(&self.folders);
+        let mut newly_blocked = Vec::new();
+        let mut newly_allowed = Vec::new();
+        for id in ids {
+            let Some((lang, path)) = self.followed.get(&id) else {
+                continue;
+            };
+            if self.privacy.blocked(path, self.config.respect_gitignore) {
+                if self.protected.insert(id) || self.docs.contains_key(&id) {
+                    newly_blocked.push(id);
+                }
+            } else if self.protected.remove(&id)
+                && self.config.enabled()
+                && self.config.matches(lang, path)
+            {
+                newly_allowed.push(id);
+            }
+        }
+        if !newly_blocked.is_empty() {
+            self.invalidate();
+            for id in newly_blocked {
+                self.needs_snapshot.remove(&id);
+                self.forget(id);
+            }
+            self.focus();
+        }
+        for id in newly_allowed {
+            // Only the active file can obtain a fresh snapshot immediately.
+            // Background tabs resume when activated; never use old text.
+            if candidate != Some(id) {
+                self.needs_snapshot.insert(id);
+                if self.active == Some(id) {
+                    self.snapshot(Some(id), None);
+                }
+            }
+        }
+        let indicator = self.active.is_some_and(|id| self.protected.contains(&id));
+        if indicator != self.privacy_indicator {
+            self.privacy_indicator = indicator;
+            self.tell("winc/setStatus", if indicator {
+                json!({"id":"privacy","text":"Copilot · 已保护","tooltip":"此文件被本地隐私规则排除，不同步至 CLS"})
+            } else { json!({"id":"privacy","text":null}) });
+        }
+        self.privacy_due = (!self.docs.is_empty() || self.active.is_some())
+            .then(|| Instant::now() + Duration::from_secs(1));
     }
 
     fn invalidate_document(&mut self, id: u64) {
@@ -310,6 +395,7 @@ impl App {
             self.invalidate();
         }
         self.active = id;
+        self.refresh_privacy(None);
         self.cursor = None;
         self.mode = EditorMode::Typing;
         self.dirty = None;
@@ -399,6 +485,7 @@ impl App {
     }
 
     pub(super) fn sync_all(&mut self) {
+        self.refresh_privacy(None);
         let ids: Vec<_> = self.docs.keys().copied().collect();
         for id in ids {
             self.sync_one(id);
@@ -436,6 +523,12 @@ impl App {
     }
 
     pub(super) fn snapshot(&mut self, id: Option<u64>, manual: Option<Trigger>) {
+        if id.is_some_and(|id| self.protected.contains(&id)) {
+            if manual.is_some() {
+                self.notify("此文件已受隐私规则保护，不会请求建议", false);
+            }
+            return;
+        }
         if manual.is_none()
             && self
                 .host
@@ -528,6 +621,7 @@ impl App {
     }
 
     pub(super) fn predict(&mut self, q: Query) {
+        self.refresh_privacy(None);
         if !self.current(q.cursor)
             || !self.cls.authorized
             || self.cls.inactive

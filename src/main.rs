@@ -1,6 +1,7 @@
 mod app;
 mod config;
 mod document;
+mod privacy;
 mod suggestion;
 mod transport;
 

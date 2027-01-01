@@ -67,6 +67,10 @@ pub struct App {
     root: Value,
     extra: Value,
     folders: Vec<Value>,
+    privacy: crate::privacy::Privacy,
+    protected: std::collections::HashSet<u64>,
+    privacy_due: Option<Instant>,
+    privacy_indicator: bool,
     host: HashMap<u64, Pending<HostCall>>,
     cls: Connection,
     npm_prefix: Option<std::path::PathBuf>,
@@ -102,6 +106,10 @@ impl App {
             root: Value::Null,
             extra: Value::Null,
             folders: Vec::new(),
+            privacy: Default::default(),
+            protected: Default::default(),
+            privacy_due: None,
+            privacy_indicator: false,
             host: HashMap::new(),
             cls: Connection::default(),
             npm_prefix: None,
@@ -192,11 +200,15 @@ impl App {
             .chain(self.scheduled.map(|s| s.0))
             .chain(self.jump.map(|j| j.1))
             .chain(self.cls.retry_at)
+            .chain(self.privacy_due)
             .min()
     }
 
     fn tick(&mut self) {
         let now = Instant::now();
+        if self.privacy_due.is_some_and(|due| due <= now) {
+            self.refresh_privacy(None);
+        }
         if self.cls.retry_at.is_some_and(|due| due <= now) {
             self.retry_install();
         }
@@ -271,6 +283,8 @@ impl App {
             match event {
                 Event::Host(v) => self.host_event(v),
                 Event::Server(g, v) if self.generation == g && self.cls.process.is_some() => {
+                    // A policy may have changed while a prediction was in flight.
+                    self.refresh_privacy(None);
                     self.server_event(v)
                 }
                 Event::Disconnected(g) if self.generation == g && self.cls.process.is_some() => {

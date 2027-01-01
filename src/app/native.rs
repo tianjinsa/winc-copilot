@@ -36,6 +36,10 @@ impl App {
     }
 
     pub(super) fn status_clicked(&mut self, p: &Value) {
+        if p["id"] == "privacy" {
+            self.notify("此文件被本地隐私规则排除，不同步至 CLS", false);
+            return;
+        }
         if p["id"] == "connection" {
             self.account();
             return;

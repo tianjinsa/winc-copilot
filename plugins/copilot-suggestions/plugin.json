@@ -133,6 +133,13 @@
         "description": "任一后缀匹配即排除。忽略大小写，匹配完整的点分后缀。"
       },
       {
+        "key": "respectGitignore",
+        "title": "遵守 Gitignore",
+        "type": "boolean",
+        "default": true,
+        "description": "默认排除仓库 .gitignore 匹配的路径（包括嵌套规则）。关闭后仍执行内置敏感路径与项目专用忽略规则。"
+      },
+      {
         "key": "serverPath",
         "title": "Copilot Language Server",
         "type": "file",

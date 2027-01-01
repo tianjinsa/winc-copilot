@@ -125,9 +125,6 @@ impl Document {
             || text.contains('\0')
             || !cfg.enabled()
             || !cfg.matches(language, path)
-            || path
-                .split(['/', '\\'])
-                .any(|part| part.eq_ignore_ascii_case(".git"))
         {
             return None;
         }

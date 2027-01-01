@@ -7,6 +7,7 @@ pub struct Config {
     pub inline: bool,
     pub nes: bool,
     pub debounce: u64,
+    pub respect_gitignore: bool,
     language_allow: Vec<String>,
     language_deny: Vec<String>,
     extension_allow: Vec<String>,
@@ -47,6 +48,7 @@ impl Config {
             inline: value("inline").as_bool().unwrap_or(false),
             nes: value("nes").as_bool().unwrap_or(false),
             debounce: value("debounceMs").as_u64().unwrap_or(300).clamp(100, 2000),
+            respect_gitignore: value("respectGitignore").as_bool().unwrap_or(true),
             language_allow: tokens(s("languageAllow"), false),
             language_deny: tokens(s("languageDeny"), false),
             extension_allow: tokens(s("extensionAllow"), true),
@@ -73,7 +75,8 @@ impl Config {
             name.strip_suffix(s.as_str())
                 .is_some_and(|stem| stem.ends_with('.'))
         };
-        !self.language_deny.contains(&lang)
+        !crate::privacy::sensitive_name(path)
+            && !self.language_deny.contains(&lang)
             && !self.extension_deny.iter().any(ext_match)
             && (self.language_allow.is_empty() || self.language_allow.contains(&lang))
             && (self.extension_allow.is_empty() || self.extension_allow.iter().any(ext_match))
@@ -187,6 +190,18 @@ mod tests {
         assert!(!c.matches("javascript", "x.MIN.JS"));
         let c = Config::read(&json!({"languageAllow":"", "extensionAllow":""}));
         assert!(c.matches("custom", "no-extension"));
+        let permissive = Config::read(&json!({"languageAllow":"", "extensionDeny":"",
+            "languageDeny":"", "respectGitignore":false}));
+        for name in [
+            ".env.production",
+            ".envrc",
+            "id_rsa",
+            ".npmrc",
+            "secret.key",
+        ] {
+            assert!(!permissive.matches("shell", name));
+        }
+        assert!(!permissive.respect_gitignore);
         assert!(!c.matches("custom", ".env"));
         assert!(!c.matches("dotenv", "secrets.txt"));
         assert_eq!(language_id("tsx", "x.tsx"), "typescriptreact");

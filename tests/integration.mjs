@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
@@ -348,6 +348,68 @@ try {
   await server.wait('textDocument/didFocus',c,m=>m.params.textDocument?.uri===uri);
   host('documentClosed',{document:503});
   ok('document switch, late response, language allow, .envrc and compound suffix deny, no content leak');
+
+  // Use an isolated repository fixture. No real secrets or network requests.
+  const privacyRoot=mkdtempSync(join(tmpdir(),'winc-privacy-'));
+  try {
+    mkdirSync(join(privacyRoot,'.git'));
+    mkdirSync(join(privacyRoot,'src'));
+    mkdirSync(join(privacyRoot,'.ssh'));
+    writeFileSync(join(privacyRoot,'.ssh','fixture.rs'),'SYNTHETIC');
+    symlinkSync(join(privacyRoot,'.ssh'),join(privacyRoot,'alias'),win?'junction':'dir');
+    const rules=join(privacyRoot,'.gitignore');
+    writeFileSync(rules,'*.private.rs\nignored/\n!ignored/keep.rs\n');
+    writeFileSync(join(privacyRoot,'.copilot-suggestions-ignore'),'src/project.rs\n!.env.production\n!src/log.private.rs\n');
+    const privateFile=(id,name,language='rust')=>({...file(id,name,language,'NEVER_SYNC_PRIVACY_'+id),path:join(privacyRoot,name)});
+    checkpoint();
+    for(const protectedDoc of [
+      privateFile(510,'.env.production','shell'),
+      privateFile(511,'id_ed25519','shell'),
+      privateFile(512,'src/project.rs'),
+      privateFile(513,'src/log.private.rs'),
+      privateFile(514,'ignored/keep.rs'),
+      privateFile(515,'.npmrc','shell'),
+      privateFile(517,'alias/fixture.rs'),
+    ]) {
+      host('documentOpened',protectedDoc);focus(protectedDoc);
+      await w.wait('winc/setStatus',h,m=>m.params.id==='privacy' && m.params.text?.includes('已保护'));
+      typed('NEVER_SYNC_PRIVACY_EDIT_'+protectedDoc.document,2);
+      action('complete');action('next');
+      host('documentClosed',{document:protectedDoc.document});
+    }
+    await delay(180);
+    assert(!JSON.stringify(server.log.slice(c)).includes('NEVER_SYNC_PRIVACY'));
+    assert.equal(server.messages(open,c).length,0);
+    assert.equal(server.messages(change,c).length,0);
+    noPredictions();
+    // A file becomes excluded after it was synchronized. Pending requests
+    // must be cancelled and the document closed before subsequent edits.
+    const live={...file(516,'live.rs','rust','let live = 1;'),path:join(privacyRoot,'live.rs')};
+    checkpoint();host('documentOpened',live);focus(live);
+    const liveUri=pathToFileURL(live.path).href;
+    await server.wait(open,c,m=>m.params.textDocument.uri===liveUri);
+    const liveRequest=await manual('complete');
+    checkpoint();writeFileSync(rules,'*.private.rs\nlive.rs\n');
+    typed('NEVER_SYNC_AFTER_RULE_CHANGE',2);
+    await server.wait('$/cancelRequest',c,m=>m.params.id===liveRequest.id);
+    await server.wait('textDocument/didClose',c,m=>m.params.textDocument.uri===liveUri);
+    server.result(liveRequest.id,{items:[{insertText:'SHOULD_NOT_DISPLAY',command:cmd('privacy-late',ACCEPT)}]});
+    await delay(180);
+    assert(!JSON.stringify(server.log.slice(c)).includes('NEVER_SYNC_AFTER_RULE_CHANGE'));
+    assert(!w.messages(ghost,h).some(m=>m.params.text==='SHOULD_NOT_DISPLAY'));
+    noPredictions();
+    // Deleting the rule restores a fresh editor snapshot, never stale text.
+    checkpoint();writeFileSync(rules,'*.private.rs\n');
+    live.text='let live = 2;';live.revision++;
+    await editor(h,live);
+    const reopened=await server.wait(open,c,m=>m.params.textDocument.uri===liveUri);
+    assert.equal(reopened.params.textDocument.text,live.text);
+    host('documentClosed',{document:516});focus(mainDoc);
+    await server.wait('textDocument/didFocus',c,m=>m.params.textDocument?.uri===uri);
+    ok('hard sensitive names, project ignore, nested Gitignore paths, live exclusion, cancellation and clean resync');
+  } finally {
+    rmSync(privacyRoot,{recursive:true,force:true});
+  }
 
   checkpoint();
   host('settingsChanged',{settings:{...settings,nes:false}});
