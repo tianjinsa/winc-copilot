@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { resolve, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { Wire, start, delay, capabilities } from './rpc.mjs';
 
@@ -352,7 +352,7 @@ try {
   ok('document switch, late response, language allow, .envrc and compound suffix deny, no content leak');
 
   // Use an isolated repository fixture. No real secrets or network requests.
-  const tempRoot=mkdtempSync(join(tmpdir(),'winc-privacy-'));
+  const tempRoot=mkdtempSync(join(tmpdir(),"winc-privacy #%' -"));
   // Exercise a lowercase Windows drive even when the runner's TEMP is
   // uppercase. Rust's url::Url normalizes drive letters to uppercase;
   // Node's pathToFileURL preserves the original spelling.
@@ -391,11 +391,19 @@ try {
     // A file becomes excluded after it was synchronized. Pending requests
     // must be cancelled and the document closed before subsequent edits.
     const live={...file(516,'live.rs','rust','let live = 1;'),path:join(privacyRoot,'live.rs')};
+    // Compare the actual decoded file identity, not the URL spelling:
+    // Node and Rust may serialize drive letters, escape characters and
+    // Windows temporary directory aliases differently. The fixture exists,
+    // so a wrong document or malformed URI still fails immediately.
+    writeFileSync(live.path,live.text);
     checkpoint();host('documentOpened',live);focus(live);
-    const liveUri=win
-      ? pathToFileURL(live.path).href.replace(/^file:\/\/\/([a-z]):/,(_,drive)=>'file:///'+drive.toUpperCase()+':')
-      : pathToFileURL(live.path).href;
-    await server.wait(open,c,m=>m.params.textDocument.uri===liveUri);
+    const opened=await server.wait(open,c);
+    const liveUri=opened.params.textDocument.uri;
+    assert.equal(opened.params.textDocument.text,live.text);
+    assert.equal(realpathSync.native(fileURLToPath(liveUri)),realpathSync.native(live.path),
+      'didOpen URI must refer to the exact live fixture: '+liveUri+' vs '+pathToFileURL(live.path).href);
+    if(liveUri!==pathToFileURL(live.path).href)
+      console.log('Privacy fixture URI normalized:',liveUri,'vs',pathToFileURL(live.path).href);
     const liveRequest=await manual('complete');
     checkpoint();writeFileSync(rules,'*.private.rs\nlive.rs\n');
     typed('NEVER_SYNC_AFTER_RULE_CHANGE',2);
