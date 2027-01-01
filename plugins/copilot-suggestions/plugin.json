@@ -43,7 +43,39 @@
     ],
     "documents": [
       "*"
-    ]
+    ],
+    "binaries": {
+      "windows-x64": {
+        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.2.0/copilot-suggestions-1.2.0-windows-x64.zip",
+        "sha256": "1f663d630f3d4c00f076ddbda2b36617c18ffaf7b6bf538d44cdea1679d41a91",
+        "size": 1088528
+      },
+      "windows-arm64": {
+        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.2.0/copilot-suggestions-1.2.0-windows-arm64.zip",
+        "sha256": "b493a6b8c5df2ac4cd3d95e6410d7f7f6da4537d4082e41eeb79ccd0b54ad372",
+        "size": 1006092
+      },
+      "macos-x64": {
+        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.2.0/copilot-suggestions-1.2.0-macos-x64.zip",
+        "sha256": "8933498bd75e1132410f2498c4d981913e4c2cffdeffed0dfa4576fa09eac832",
+        "size": 1124489
+      },
+      "macos-arm64": {
+        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.2.0/copilot-suggestions-1.2.0-macos-arm64.zip",
+        "sha256": "a2f54731cfc7a68e573772d7d76142a7b30c3f3ef1cc6f753db0a908dff28d10",
+        "size": 1049536
+      },
+      "linux-x64": {
+        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.2.0/copilot-suggestions-1.2.0-linux-x64.zip",
+        "sha256": "a587dcfd0f6865460105b72e2a04928bdef31d49c0086c538042b9ab1591a636",
+        "size": 1162615
+      },
+      "linux-arm64": {
+        "url": "https://github.com/tianjinsa/winc-copilot/releases/download/v1.2.0/copilot-suggestions-1.2.0-linux-arm64.zip",
+        "sha256": "30019a63c9f80b36cf4874a9a7ad58775d139431fa6896b213cc94b2e2ebcb50",
+        "size": 1070824
+      }
+    }
   },
   "contributes": {
     "settings": [
