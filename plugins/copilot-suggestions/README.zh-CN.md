@@ -1,4 +1,4 @@
-# Copilot Suggestions 1.1.1
+# Copilot Suggestions 1.2.0
 
 为 Winc 提供 GitHub Copilot 行内代码补全（Inline Completions）与下一处编辑建议（Next Edit Suggestions，NES）的社区代码插件。使用 Winc 的原生建议与编辑接口，采用 GitHub 官方 Copilot Language Server（CLS），无需配置第三方代理或 API 密钥。
 

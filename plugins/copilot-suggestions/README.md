@@ -1,4 +1,4 @@
-# Copilot Suggestions 1.1.1
+# Copilot Suggestions 1.2.0
 
 An independent community code plugin for Winc providing GitHub Copilot Inline Completions and Next Edit Suggestions (NES) through the editor's native suggestion API and the official GitHub Copilot Language Server (CLS).
 

@@ -306,7 +306,9 @@ try {
   assert(manifest.permissions.includes('edit'));
   assert(!manifest.permissions.includes('keys'));
   assert.equal(manifest.id,'tianjinsa.copilot-suggestions');
-  assert.equal(manifest.version,'1.1.1');
+  const cargoVersion=readFileSync('Cargo.toml','utf8').match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+  assert(cargoVersion);
+  assert.equal(manifest.version,cargoVersion);
   assert.deepEqual(manifest.contributes.keybindings.map(b=>b.key),['ctrl+alt+i','ctrl+alt+n']);
   const eol=await sendEdit('eol',' // end',at(0,6));
   assert.deepEqual(eol.params,editParams(wp(1,6),wp(1,6),' // end'));
